@@ -280,9 +280,13 @@ GENRES: dict[str, dict[str, str]] = {
 }
 
 
-def kinds_for_genres(kinds: tuple, genres: tuple) -> tuple:
-    """Keep only the types (movie/tv) where every chosen genre exists."""
-    return tuple(k for k in kinds if all(k in GENRES.get(g, {}) for g in genres))
+def kinds_for_genres(kinds: tuple, genres: tuple, any_genres: tuple = ()) -> tuple:
+    """Keep only the types (movie/tv) where every chosen genre exists
+    (or, for any_genres, where at least one of them exists)."""
+    ks = tuple(k for k in kinds if all(k in GENRES.get(g, {}) for g in genres))
+    if any_genres and not genres:
+        ks = tuple(k for k in ks if any(k in GENRES.get(g, {}) for g in any_genres))
+    return ks
 
 
 def attach_imdb_ids(tmdb: TMDB, items: list[dict]) -> None:
@@ -311,7 +315,8 @@ def discover_catalogue(tmdb: TMDB, region: str, provider_ids: tuple, provider_na
     """
     f = dict(filters or {})
     genres = tuple(f.get("genres") or ())
-    kinds = kinds_for_genres(tuple(kinds), genres)
+    any_genres = () if genres else tuple(f.get("any_genres") or ())
+    kinds = kinds_for_genres(tuple(kinds), genres, any_genres)
     if not kinds or not provider_ids:
         return []
 
@@ -336,6 +341,8 @@ def discover_catalogue(tmdb: TMDB, region: str, provider_ids: tuple, provider_na
             params = dict(base, with_watch_providers=str(pid))
             if genres:
                 params["with_genres"] = ",".join(dict.fromkeys(GENRES[g][kind] for g in genres))
+            elif any_genres:  # "|" = any of these genres
+                params["with_genres"] = "|".join(dict.fromkeys(GENRES[g][kind] for g in any_genres if kind in GENRES[g]))   
             if f.get("years"):
                 y0, y1 = f["years"]
                 date_key = "primary_release_date" if kind == "movie" else "first_air_date"
