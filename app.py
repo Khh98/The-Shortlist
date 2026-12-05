@@ -585,6 +585,8 @@ def page_discover():
     all_g = tuple(genres) or tuple(mood_g.get("all_genres", ()))
     any_g = tuple(mood_g.get("any_genres", ()))
     chips = [kind, " + ".join(genres) or ("mood picks" if mood_g else "all genres"), lang.lower(),
+             f"IMDb {rating_l}" if rating_l != "Any" else "any rating",
+             pop_l.lower() if pop_l != "Any" else "any popularity", era_l.lower()]
     st.caption("Showing: " + " · ".join(chips))
 
     if not chosen:
