@@ -392,7 +392,7 @@ def load_imdb_ratings(timeout: int = 120) -> pd.DataFrame:
 
 def rating_from_dataset(ratings: pd.DataFrame | None, imdb_id: str | None):
     """-> (rating, votes) or None."""
-    if ratings is None or not imdb_id:
+    if ratings is None or not isinstance(imdb_id, str) or not imdb_id.startswith("tt"):
         return None
     try:
         row = ratings.loc[int(imdb_id[2:])]
