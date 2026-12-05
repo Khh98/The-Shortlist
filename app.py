@@ -542,7 +542,9 @@ def page_discover():
     kind = c1.segmented_control("Type", list(KINDS), key="f_kind") or "Both"
     genres = c2.multiselect("Genres", list(core.GENRES), key="f_genres",
                             placeholder="Any genre")
-    lang = c3.selectbox("Language", list(LANGUAGES), key="f_lang")
+    lang = c3.selectbox("Original language", list(LANGUAGES), key="f_lang",
+                        help="The language the title was made in, per TMDB. A US show "
+                             "filmed partly in Spanish (e.g. Narcos) counts as English.")
     with c4.popover("⚙️ More filters"):
         rating_l = st.segmented_control("Minimum IMDb rating", list(RATINGS),
                                         key="f_rating") or "Any"
