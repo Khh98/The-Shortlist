@@ -455,7 +455,7 @@ def details_dialog(kind, tmdb_id):
     show_card(kind, tmdb_id, ns="dlg")
 
 
-def poster_grid(rows: pd.DataFrame, ns: str, per_row: int = 6)::
+def poster_grid(rows: pd.DataFrame, ns: str, per_row: int = 6):
     """Poster tiles: rating badge, votes, service logos, Details + save."""
     records = rows.to_dict("records")
     for start in range(0, len(records), per_row):
