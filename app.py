@@ -130,9 +130,6 @@ div[class*="st-key-svc_"] button {{width:100%; font-size:.8rem; padding:.25rem .
 .rr-where div {{display:flex; align-items:center; font-size:.9rem;}}
 div[class*="st-key-disc_d_"] button, div[class*="st-key-trend_d_"] button,
 div[class*="st-key-wl_d_"] button {{width:100%;}}
-section[data-testid="stSidebar"] iframe[title*="option_menu"] {{
-    min-height: 290px !important; width: 100% !important;
-}}
 </style>
 """, unsafe_allow_html=True)
 
