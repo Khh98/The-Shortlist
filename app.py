@@ -325,7 +325,7 @@ def add_ratings(df: pd.DataFrame) -> pd.DataFrame:
         hits = []
         for i in df["imdb_id"]:
             o = None
-            if i:
+            if isinstance(i, str):
                 try:
                     o = omdb(omdb_key, i)
                 except core.ApiError:
