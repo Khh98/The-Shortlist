@@ -65,18 +65,25 @@ DEFAULTS = {
     "popularity": "10K+ votes", "era": "Any time", "pool": "Trending", "unrated": False,
     "sort": "Smart score", "depth": "Standard",
 }
+
 MOODS = {
     "🔥 Trending now": {"rating": "Any", "popularity": "Any", "sort": "Trending"},
-    "🏆 All-time greats": {"rating": "8+", "popularity": "100K+ votes", "pool": "Best-known"},
     "💎 Hidden gems": {"rating": "7.5+", "popularity": "Under the radar", "pool": "Top-rated",
                       "sort": "IMDb rating"},
-    "🆕 New & good": {"rating": "7+", "popularity": "Any", "era": "Last 2 years"},
-    "🌙 Arabic picks": {"lang": "Arabic", "rating": "Any", "popularity": "Any"},
-    "😂 Comedy": {"genres": ["Comedy"]},
-    "🕵️ Crime": {"kind": "Series", "genres": ["Crime"], "rating": "7.5+"},
-    "👨‍👩‍👧 Family night": {"kind": "Movies", "genres": ["Family"], "rating": "6+",
-                         "popularity": "Any"},
+    "🏆 All-time greats": {"rating": "8+", "popularity": "100K+ votes", "pool": "Best-known"},
+    "⚡ Boredom booster": {"any_genres": ("Action", "Adventure", "Thriller", "Sci-Fi", "Comedy"),
+                          "rating": "7+"},
+    "⚔️ War & history": {"any_genres": ("War", "History"), "rating": "7+",
+                        "pool": "Best-known"},
+    "📼 Throwback teen shows": {"kind": "Series", "all_genres": ("Family", "Comedy"),
+                               "era": "2000s", "rating": "Any", "pool": "Best-known",
+                               "sort": "Most voted"},
 }
+MOOD_GENRE_KEYS = ("any_genres", "all_genres")  # applied behind the scenes, not shown as genres
+
+# Services pinned as logo tiles (matched by name), in this order; the rest go under "More".
+PINNED_SERVICES = ["netflix", "prime video", "disney", "shahid", "osn", "zee5"]
+NOT_PINNED = ("store", "justwatch", "sun nxt", "google play", "amazon video")
 
 # Keep filter values when switching pages (Streamlit drops the state of widgets that
 # aren't on screen; re-assigning them marks them as ours to keep).
@@ -453,15 +460,39 @@ def poster_grid(rows: pd.DataFrame, ns: str, per_row: int = 5):
 # --------------------------------------------------------------------------
 def apply_mood():
     mood = st.session_state.get("mood")
+    st.session_state["mood_genres"] = {}
     if mood:
         for k, v in {**DEFAULTS, **MOODS[mood]}.items():
-            st.session_state[f"f_{k}"] = v
+            if k in MOOD_GENRE_KEYS:
+                st.session_state["mood_genres"][k] = v
+            else:
+                st.session_state[f"f_{k}"] = v
 
 
 def reset_filters():
     st.session_state["mood"] = None
+    st.session_state["mood_genres"] = {}
     for k, v in DEFAULTS.items():
         st.session_state[f"f_{k}"] = v
+
+
+def _svc_norm(name: str) -> str:
+    return name.lower().replace("amazon prime video", "prime video").replace("+", " plus")
+
+
+def order_services(provs):
+    """Pinned services first (if available in this country), then the most popular others."""
+    top = []
+    for pat in PINNED_SERVICES:
+        p = next((p for p in provs if pat in _svc_norm(p["name"]) and p not in top), None)
+        if p:
+            top.append(p)
+    for p in provs:
+        if len(top) >= TOP_SERVICES:
+            break
+        if p not in top and not any(x in _svc_norm(p["name"]) for x in NOT_PINNED):
+            top.append(p)
+    return top, [p for p in provs if p not in top]
 
 
 def toggle_service(pkey, name):
@@ -476,7 +507,7 @@ def service_picker(provs) -> list[str]:
     if pkey not in st.session_state:
         st.session_state[pkey] = ["Netflix"] if "Netflix" in names else names[:1]
     sel = st.session_state[pkey]
-    top, rest = provs[:TOP_SERVICES], provs[TOP_SERVICES:]
+    top, rest = order_services(provs)
 
     cols = st.columns(TOP_SERVICES + 1, gap="small")
     for col, p in zip(cols, top):
@@ -550,21 +581,22 @@ def page_discover():
                                  help="New or regional titles that TMDB hasn't linked to IMDb.")
         st.button("↺ Reset filters", on_click=reset_filters)
 
-    chips = [kind, " + ".join(genres) or "all genres", lang.lower(),
-             f"IMDb {rating_l}" if rating_l != "Any" else "any rating",
-             pop_l.lower() if pop_l != "Any" else "any popularity", era_l.lower()]
+    mood_g = {} if genres else st.session_state.get("mood_genres", {})
+    all_g = tuple(genres) or tuple(mood_g.get("all_genres", ()))
+    any_g = tuple(mood_g.get("any_genres", ()))
+    chips = [kind, " + ".join(genres) or ("mood picks" if mood_g else "all genres"), lang.lower(),
     st.caption("Showing: " + " · ".join(chips))
 
     if not chosen:
         st.info("Tap at least one service above.")
         return
-    kinds = core.kinds_for_genres(KINDS[kind], tuple(genres))
+    kinds = core.kinds_for_genres(KINDS[kind], all_g, any_g)
     if not kinds:
-        st.warning(f"TMDB has no {' + '.join(genres)} genre for {kind.lower()}. "
+        st.warning(f"TMDB has no matching genre for {kind.lower()}. "
                    "Switch Type to Movies or Both.")
         return
 
-    filters = (("genres", tuple(genres)), ("language", LANGUAGES[lang]),
+    filters = (("genres", all_g), ("any_genres", any_g), ("language", LANGUAGES[lang]),
                ("pool", POOLS[pool]), ("years", ERAS[era_l]))
     try:
         with st.spinner(f"Checking {', '.join(map(short_name, chosen))} in {country}…"):
