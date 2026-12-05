@@ -13,8 +13,7 @@ import streamlit as st
 
 import core
 
-st.set_page_config(page_title="The Shortlist · What's worth watching", page_icon="🎬",
-                   layout="wide", initial_sidebar_state="expanded")
+st.set_page_config(page_title="The Shortlist · What's worth watching", page_icon="🎬",layout="wide", initial_sidebar_state="auto")
 
 THIS_YEAR = date.today().year
 NO_LIMIT = 10**9
@@ -106,7 +105,7 @@ st.markdown(f"""
 h1 {{font-size: 2rem !important; padding-bottom: 0 !important;}}
 .rr-hero {{color:#aab0bb; margin:-0.4rem 0 1.4rem 0; font-size:1rem;}}
 .rr-step {{display:flex; align-items:center; gap:.55rem; margin:1.3rem 0 .5rem 0;
-           font-weight:600; font-size:1rem; color:#e9e9ea;}}
+           font-weight:600; font-size:1rem; color:inherit;}}
 .rr-step span {{display:inline-flex; width:1.6rem; height:1.6rem; border-radius:50%;
                 align-items:center; justify-content:center; background:{ACCENT}; color:#111;
                 font-size:.85rem; font-weight:800;}}
@@ -142,6 +141,39 @@ div[class*="st-key-nav_"] button {{width:100%; justify-content:flex-start; borde
 div[class*="st-key-nav_"] button[data-testid="stBaseButton-tertiary"]:hover {{background:#262a33;}}
 div[class*="st-key-nav_"] button[data-testid="stBaseButton-primary"] p,
 div[class*="st-key-nav_"] button[data-testid="stBaseButton-primary"] span {{color:#111; font-weight:600;}}
+/* ---- full-width buttons in tiles and menu ---- */
+div[class*="st-key-svc_"], div[class*="st-key-svc_"] div[data-testid="stButton"],
+div[class*="st-key-nav_"], div[class*="st-key-nav_"] div[data-testid="stButton"] {{width:100% !important;}}
+div[class*="st-key-svc_"] button, div[class*="st-key-nav_"] button {{width:100% !important;}}
+/* ---- tablets: 3 posters per row ---- */
+@media (max-width: 1024px) {{
+  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .rr-title) {{flex-wrap:wrap !important; gap:1rem .75rem !important;}}
+  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .rr-title) > div[data-testid="stColumn"] {{flex:0 0 calc(33.33% - .5rem) !important; width:calc(33.33% - .5rem) !important; min-width:0 !important;}}
+}}
+/* ---- phones ---- */
+@media (max-width: 640px) {{
+  /* posters: 2 per row, Details + star side by side */
+  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .rr-title) > div[data-testid="stColumn"] {{flex:0 0 calc(50% - .375rem) !important; width:calc(50% - .375rem) !important;}}
+  div[data-testid="stColumn"]:has(.rr-title) div[data-testid="stHorizontalBlock"] {{flex-wrap:nowrap !important; flex-direction:row !important; gap:.4rem !important;}}
+  div[data-testid="stColumn"]:has(.rr-title) div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"] {{min-width:0 !important; width:auto !important; flex:1 1 auto !important;}}
+  div[data-testid="stColumn"]:has(.rr-title) div[data-testid="stHorizontalBlock"] > div[data-testid="stColumn"]:last-child {{flex:0 0 auto !important;}}
+  /* services: 4 per row */
+  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .rr-svc) {{flex-wrap:wrap !important; gap:.9rem .5rem !important;}}
+  div[data-testid="stHorizontalBlock"]:has(> div[data-testid="stColumn"] .rr-svc) > div[data-testid="stColumn"] {{flex:0 0 calc(25% - .375rem) !important; width:calc(25% - .375rem) !important; min-width:0 !important;}}
+  .rr-svc img {{width:52px; height:52px; border-radius:13px;}}
+  div[class*="st-key-svc_"] button {{font-size:.68rem; padding:.2rem .15rem;}}
+  div[class*="st-key-svc_"] button p {{white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}}
+  /* results bar: sort full width, View + Surprise side by side */
+  div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-f_sort"]) {{flex-wrap:wrap !important; gap:.6rem !important;}}
+  div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-f_sort"]) > div[data-testid="stColumn"] {{flex:1 1 100% !important; min-width:0 !important;}}
+  div[data-testid="stHorizontalBlock"]:has(div[class*="st-key-f_sort"]) > div[data-testid="stColumn"]:nth-child(n+3) {{flex:1 1 calc(50% - .3rem) !important; width:calc(50% - .3rem) !important;}}
+  /* details pop-up: poster on top, scores 2 x 2 */
+  [role="dialog"] div[data-testid="stHorizontalBlock"]:has(.rr-poster) {{flex-direction:column !important;}}
+  [role="dialog"] div[data-testid="stHorizontalBlock"]:has(.rr-poster) > div[data-testid="stColumn"] {{width:100% !important; flex:1 1 100% !important; min-width:0 !important;}}
+  [role="dialog"] .rr-poster {{max-width:160px; margin:0 auto;}}
+  [role="dialog"] div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]):not(:has(.rr-poster)) {{flex-direction:row !important; flex-wrap:wrap !important; gap:.5rem !important;}}
+  [role="dialog"] div[data-testid="stHorizontalBlock"]:has(div[data-testid="stMetric"]):not(:has(.rr-poster)) > div[data-testid="stColumn"] {{flex:1 1 calc(50% - .25rem) !important; width:calc(50% - .25rem) !important; min-width:0 !important;}}
+}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -423,7 +455,7 @@ def details_dialog(kind, tmdb_id):
     show_card(kind, tmdb_id, ns="dlg")
 
 
-def poster_grid(rows: pd.DataFrame, ns: str, per_row: int = 5):
+def poster_grid(rows: pd.DataFrame, ns: str, per_row: int = 6)::
     """Poster tiles: rating badge, votes, service logos, Details + save."""
     records = rows.to_dict("records")
     for start in range(0, len(records), per_row):
@@ -658,11 +690,11 @@ def page_discover():
 
     sig = f"{region}|{chosen}|{kinds}|{filters}|{pop_l}|{rating_l}|{sort}"
     if layout == "Posters":
-        shown = st.session_state.get("shown", {}).get(sig, 20)
+        shown = st.session_state.get("shown", {}).get(sig, 18)
         poster_grid(view.head(shown), ns="disc")
         if len(view) > shown:
             if st.button(f"Show more ({len(view) - shown} left)"):
-                st.session_state.setdefault("shown", {})[sig] = shown + 20
+                st.session_state.setdefault("shown", {})[sig] = shown + 18
                 st.rerun()
     else:
         table = pd.DataFrame({
@@ -739,7 +771,7 @@ def page_search():
             rows = catalogue(tmdb_key, region, (netflix["id"],), (netflix["name"],),
                              ("tv", "movie"), 40, (("pool", "popularity.desc"),))
             df = add_ratings(pd.DataFrame(rows)).sort_values("popularity", ascending=False)
-            poster_grid(df.head(10), ns="trend")
+            poster_grid(df.head(12), ns="trend")
     except core.ApiError as e:
         st.caption(str(e))
 
