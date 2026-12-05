@@ -10,7 +10,6 @@ from datetime import date
 
 import pandas as pd
 import streamlit as st
-from streamlit_option_menu import option_menu
 
 import core
 
@@ -130,6 +129,12 @@ div[class*="st-key-svc_"] button {{width:100%; font-size:.8rem; padding:.25rem .
 .rr-where div {{display:flex; align-items:center; font-size:.9rem;}}
 div[class*="st-key-disc_d_"] button, div[class*="st-key-trend_d_"] button,
 div[class*="st-key-wl_d_"] button {{width:100%;}}
+.rr-brand {{font-weight:700; font-size:1.25rem; white-space:nowrap; margin:.2rem 0 .9rem .4rem;}}
+div[class*="st-key-nav_"] button {{width:100%; justify-content:flex-start; border-radius:8px;
+                                  padding:.45rem .8rem; border:none;}}
+div[class*="st-key-nav_"] button[data-testid="stBaseButton-tertiary"]:hover {{background:#262a33;}}
+div[class*="st-key-nav_"] button[data-testid="stBaseButton-primary"] p,
+div[class*="st-key-nav_"] button[data-testid="stBaseButton-primary"] span {{color:#111; font-weight:600;}}
 </style>
 """, unsafe_allow_html=True)
 
@@ -190,37 +195,19 @@ tmdb_key, omdb_key = secret("TMDB_KEY"), secret("OMDB_KEY")
 keys_from_secrets = bool(tmdb_key)
 
 with st.sidebar:
-    page = option_menu(
-        "The Shortlist",
-        ["Discover", "Search", "Watchlist", "About"],
-        icons=["compass", "search", "bookmark-heart", "info-circle"],
-        menu_icon="film",
-        default_index=0,
-        key="nav",
-        styles={
-            "container": {"padding": "0.3rem", "background-color": "#14171f"},
-            "menu-title": {
-                "font-weight": "700",
-                "color": "#fafafa",
-                "font-size": "1.15rem",
-                "white-space": "nowrap",
-            },
-            "menu-icon": {"color": ACCENT, "font-size": "1.15rem"},
-            "icon": {"font-size": "1.05rem"},
-            "nav-link": {
-                "font-size": "0.95rem",
-                "color": "#e6e6e6",
-                "margin": "3px 0",
-                "border-radius": "8px",
-                "--hover-color": "#262a33",
-            },
-            "nav-link-selected": {
-                "background-color": ACCENT,
-                "color": "#111",
-                "font-weight": "600",
-            },
-        },
-    )
+    st.markdown("<div class='rr-brand'>🎬 The Shortlist</div>", unsafe_allow_html=True)
+    NAV = {"Discover": ":material/explore:", "Search": ":material/search:",
+           "Watchlist": ":material/bookmark:", "About": ":material/info:"}
+    st.session_state.setdefault("nav", "Discover")
+
+    def go(p):
+        st.session_state["nav"] = p
+
+    for name, icon in NAV.items():
+        st.button(name, key=f"nav_{name}", icon=icon, on_click=go, args=(name,),
+                  type="primary" if st.session_state["nav"] == name else "tertiary")
+    page = st.session_state["nav"]
+    st.divider()
     n_saved = len(st.session_state["watchlist"])
     if n_saved:
         st.caption(f"🔖 {n_saved} title{'s' if n_saved != 1 else ''} in your watchlist")
